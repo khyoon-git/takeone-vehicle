@@ -13,10 +13,23 @@ export default async function handler(req, res) {
   try {
     await ensureSchema(sql);
     const b = await readBody(req);
-    const enabled = b.enabled ? '1' : '0';
-    const start = (b.start != null && b.start !== '') ? String(Number(b.start)) : '';
-    const end = (b.end != null && b.end !== '') ? String(Number(b.end)) : '';
-    for (const [k, v] of [['enabled', enabled], ['start_ms', start], ['end_ms', end]]) {
+    const ops = [];
+
+    // 상단 문구만 저장하는 요청(action:'text')과 접수기간 저장을 구분
+    const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const hasText = b.badge !== undefined || b.title !== undefined || b.sub !== undefined;
+    if (b.badge !== undefined) ops.push(['vehicle_badge', clip(b.badge, 80).trim()]);
+    if (b.title !== undefined) ops.push(['vehicle_title', clip(b.title, 80).trim()]);
+    if (b.sub !== undefined) ops.push(['vehicle_sub', clip(b.sub, 120).trim()]);
+
+    // 접수기간(enabled/start/end)은 문구 전용 저장이 아닐 때만 갱신
+    if (!(hasText && b.action === 'text')) {
+      ops.push(['enabled', b.enabled ? '1' : '0']);
+      ops.push(['start_ms', (b.start != null && b.start !== '') ? String(Number(b.start)) : '']);
+      ops.push(['end_ms', (b.end != null && b.end !== '') ? String(Number(b.end)) : '']);
+    }
+
+    for (const [k, v] of ops) {
       await sql`INSERT INTO settings (key, value) VALUES (${k}, ${v})
                 ON CONFLICT (key) DO UPDATE SET value = ${v}`;
     }

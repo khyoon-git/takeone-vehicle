@@ -9,5 +9,8 @@ export default async function handler(req, res) {
     enabled: st.enabled,
     start: st.start,
     end: st.end,
+    badge: st.badge,
+    title: st.title,
+    sub: st.sub,
   });
 }

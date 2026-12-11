@@ -538,9 +538,9 @@ details[open]>summary{color:#5856D6;}
     <div class="safe-top-white"></div>
     <div class="hero-inner">
       <a href="/" style="display:inline-block;font-size:13px;color:#8E8E93;text-decoration:none;margin-bottom:10px;">← 테이크원 홈</a>
-      <div class="hero-badge">🚌 테이크원 · 2026년도 2학기</div>
-      <div class="hero-title">2026년도 2학기 차량 신청</div>
-      <div class="hero-sub">요일별 등원·하원 정보를 간편하게 신청하세요</div>
+      <div class="hero-badge" id="hero-badge">🚌 테이크원 · 2026년도 2학기</div>
+      <div class="hero-title" id="hero-title">2026년도 2학기 차량 신청</div>
+      <div class="hero-sub" id="hero-sub">요일별 등원·하원 정보를 간편하게 신청하세요</div>
     </div>
   </div>
 
@@ -929,6 +929,10 @@ async function loadStatus(){
   try{
     const r=await api('/api/status');
     submissionsOpen=!!r.open;
+    // 관리자가 설정한 상단 문구 반영
+    const setTxt=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null&&String(v).trim()!=='')el.textContent=v;};
+    setTxt('hero-badge',r.badge); setTxt('hero-title',r.title); setTxt('hero-sub',r.sub);
+    if(r.title&&String(r.title).trim()!=='')document.title='테이크원 · '+r.title;
     const banner=document.getElementById('closed-banner');
     if(banner){
       if(submissionsOpen){banner.style.display='none';}

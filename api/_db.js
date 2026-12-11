@@ -51,6 +51,13 @@ export function toRecord(r) {
 }
 
 // ── 신청 기간 설정 ──
+// 차량 신청 페이지 상단 문구 기본값 (관리자가 바꾸기 전까지 사용)
+export const VEHICLE_TEXT_DEFAULTS = {
+  badge: '🚌 테이크원 · 2026년도 2학기',
+  title: '2026년도 2학기 차량 신청',
+  sub: '요일별 등원·하원 정보를 간편하게 신청하세요',
+};
+
 // settings 테이블(key/value)에서 설정을 읽어옵니다. 테이블이 없으면 기본값(항상 열림).
 export async function getSettings(sqlc) {
   try {
@@ -61,9 +68,12 @@ export async function getSettings(sqlc) {
       enabled: m.enabled == null ? true : m.enabled === '1',
       start: m.start_ms ? Number(m.start_ms) : null,
       end: m.end_ms ? Number(m.end_ms) : null,
+      badge: m.vehicle_badge != null && m.vehicle_badge !== '' ? m.vehicle_badge : VEHICLE_TEXT_DEFAULTS.badge,
+      title: m.vehicle_title != null && m.vehicle_title !== '' ? m.vehicle_title : VEHICLE_TEXT_DEFAULTS.title,
+      sub: m.vehicle_sub != null && m.vehicle_sub !== '' ? m.vehicle_sub : VEHICLE_TEXT_DEFAULTS.sub,
     };
   } catch {
-    return { enabled: true, start: null, end: null };
+    return { enabled: true, start: null, end: null, ...VEHICLE_TEXT_DEFAULTS };
   }
 }
 
