@@ -587,8 +587,8 @@ details[open]>summary{color:#5856D6;}
       </div>
 
       <details class="notice-card" open>
-        <summary>📢 2학기 등·하원 시간표 조사 안내 <span class="chev">▾</span></summary>
-        <div class="notice-body">
+        <summary><span id="notice-title">📢 2학기 등·하원 시간표 조사 안내</span> <span class="chev">▾</span></summary>
+        <div class="notice-body" id="notice-body">
           <p>안녕하세요. 테이크원 태권도입니다. 😊</p>
           <p>2학기 동안 더욱 원활한 차량 운행 및 수업 운영을 위해 수련생들의 요일별 등·하원 시간, 장소 및 방법을 조사합니다.</p>
           <p>🥋 태권도 수련 시간은 기존과 동일하게 운영됩니다.</p>
@@ -925,6 +925,26 @@ function buildPayloadDays(state){
 /* ── SUBMIT (검토 → 서버 저장) ── */
 let submissionsOpen=true;
 function fmtKST(ms){const d=new Date(ms+9*3600*1000);const mm=d.getUTCMonth()+1,dd=d.getUTCDate(),hh=String(d.getUTCHours()).padStart(2,'0'),mi=String(d.getUTCMinutes()).padStart(2,'0');return mm+'월 '+dd+'일 '+hh+':'+mi;}
+// 관리자가 작성한 안내문을 간단한 규칙으로 서식 있게 렌더링
+//  · 📌📅📢 등으로 시작하는 한 줄 → 굵은 소제목 / ①②③ 로 시작 → 항목(첫 줄 굵게)
+//  · · 또는 - 로 시작 → 들여쓴 보조설명 / ==글자== → 노란 형광펜
+function renderNoticeBody(raw){
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const inl=s=>esc(s).replace(/==([^=]+)==/g,'<span class="hl">$1</span>');
+  const circled=/^[①-⑳]/;
+  const headRe=/^\s*(#\s+|📌|📅|📢|📣|🔔|✅|🎯|⚠️)/;
+  return String(raw).replace(/\r\n/g,'\n').split(/\n{2,}/).map(b=>{
+    const tt=b.trim(); if(!tt)return'';
+    const lines=tt.split('\n');
+    if(lines.every(l=>/^\s*[·\-]\s?/.test(l)))
+      return '<p class="sub">'+lines.map(l=>inl(l.replace(/^\s*[·\-]\s?/,'· '))).join('<br>')+'</p>';
+    if(lines.length===1 && headRe.test(tt))
+      return '<p class="nh">'+inl(tt.replace(/^\s*#\s+/,''))+'</p>';
+    if(circled.test(lines[0].trim()))
+      return '<p class="ni">'+lines.map((l,i)=>i===0?'<b>'+inl(l)+'</b>':inl(l)).join('<br>')+'</p>';
+    return '<p>'+lines.map(inl).join('<br>')+'</p>';
+  }).join('');
+}
 async function loadStatus(){
   try{
     const r=await api('/api/status');
@@ -933,6 +953,11 @@ async function loadStatus(){
     const setTxt=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null&&String(v).trim()!=='')el.textContent=v;};
     setTxt('hero-badge',r.badge); setTxt('hero-title',r.title); setTxt('hero-sub',r.sub);
     if(r.title&&String(r.title).trim()!=='')document.title='테이크원 · '+r.title;
+    // 안내문(관리자가 직접 작성한 경우에만 교체, 비어 있으면 기본 안내문 유지)
+    setTxt('notice-title',r.noticeTitle);
+    if(r.noticeBody&&String(r.noticeBody).trim()!==''){
+      const nb=document.getElementById('notice-body'); if(nb)nb.innerHTML=renderNoticeBody(r.noticeBody);
+    }
     const banner=document.getElementById('closed-banner');
     if(banner){
       if(submissionsOpen){banner.style.display='none';}

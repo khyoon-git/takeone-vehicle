@@ -17,10 +17,13 @@ export default async function handler(req, res) {
 
     // 상단 문구만 저장하는 요청(action:'text')과 접수기간 저장을 구분
     const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
-    const hasText = b.badge !== undefined || b.title !== undefined || b.sub !== undefined;
+    const hasText = b.badge !== undefined || b.title !== undefined || b.sub !== undefined
+      || b.noticeTitle !== undefined || b.noticeBody !== undefined;
     if (b.badge !== undefined) ops.push(['vehicle_badge', clip(b.badge, 80).trim()]);
     if (b.title !== undefined) ops.push(['vehicle_title', clip(b.title, 80).trim()]);
     if (b.sub !== undefined) ops.push(['vehicle_sub', clip(b.sub, 120).trim()]);
+    if (b.noticeTitle !== undefined) ops.push(['vehicle_notice_title', clip(b.noticeTitle, 100).trim()]);
+    if (b.noticeBody !== undefined) ops.push(['vehicle_notice_body', clip(b.noticeBody, 4000)]);
 
     // 접수기간(enabled/start/end)은 문구 전용 저장이 아닐 때만 갱신
     if (!(hasText && b.action === 'text')) {

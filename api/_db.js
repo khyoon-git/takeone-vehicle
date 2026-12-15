@@ -56,6 +56,9 @@ export const VEHICLE_TEXT_DEFAULTS = {
   badge: '🚌 테이크원 · 2026년도 2학기',
   title: '2026년도 2학기 차량 신청',
   sub: '요일별 등원·하원 정보를 간편하게 신청하세요',
+  noticeTitle: '📢 2학기 등·하원 시간표 조사 안내',
+  // 비워두면(기본값) 페이지에 기본 안내문이 그대로 표시됩니다.
+  noticeBody: '',
 };
 
 // settings 테이블(key/value)에서 설정을 읽어옵니다. 테이블이 없으면 기본값(항상 열림).
@@ -71,6 +74,8 @@ export async function getSettings(sqlc) {
       badge: m.vehicle_badge != null && m.vehicle_badge !== '' ? m.vehicle_badge : VEHICLE_TEXT_DEFAULTS.badge,
       title: m.vehicle_title != null && m.vehicle_title !== '' ? m.vehicle_title : VEHICLE_TEXT_DEFAULTS.title,
       sub: m.vehicle_sub != null && m.vehicle_sub !== '' ? m.vehicle_sub : VEHICLE_TEXT_DEFAULTS.sub,
+      noticeTitle: m.vehicle_notice_title != null && m.vehicle_notice_title !== '' ? m.vehicle_notice_title : VEHICLE_TEXT_DEFAULTS.noticeTitle,
+      noticeBody: m.vehicle_notice_body != null ? m.vehicle_notice_body : VEHICLE_TEXT_DEFAULTS.noticeBody,
     };
   } catch {
     return { enabled: true, start: null, end: null, ...VEHICLE_TEXT_DEFAULTS };

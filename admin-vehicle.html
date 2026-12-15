@@ -208,6 +208,8 @@ td.bld{vertical-align:top;background:#FCFCFF;font-weight:700;white-space:nowrap;
       <div class="brand"><span class="pill">🚌 테이크원</span> 차량 신청 관리</div>
       <span class="spacer"></span>
       <span class="count-lbl" id="admin-count-lbl">—</span>
+      <button class="btn btn-ghost" onclick="copyApplyLink()">🔗 신청 링크 복사</button>
+      <a class="btn btn-ghost" href="/vehicle" target="_blank" rel="noopener" style="text-decoration:none;">👁 페이지 보기</a>
       <button class="btn btn-ghost" onclick="loadRecords()">🔄 새로고침</button>
       <button class="btn btn-excel" onclick="exportExcel()">📊 엑셀 다운로드</button>
       <button class="btn btn-red" onclick="openDelModal()">🗑 전체삭제</button>
@@ -246,6 +248,29 @@ td.bld{vertical-align:top;background:#FCFCFF;font-weight:700;white-space:nowrap;
         <button class="btn btn-ghost btn-sm" onclick="resetTexts()">기본값으로</button>
       </div>
       <div class="setrow"><span class="sethint">· 저장하면 학부모가 보는 차량 신청 페이지 상단에 바로 반영됩니다.</span></div>
+    </div>
+
+    <!-- 안내문 편집 -->
+    <div class="setbar">
+      <div class="setbar-h"><span>📄 안내문 (신청 페이지 안내 박스)</span></div>
+      <div class="setrow">
+        <label style="flex:1 1 320px;">안내 박스 제목<input type="text" id="txtNoticeTitle" class="txtin" maxlength="100" placeholder="예: 📢 2학기 등·하원 시간표 조사 안내"></label>
+      </div>
+      <div class="setrow">
+        <label style="flex:1 1 100%;width:100%;">안내 내용
+          <textarea id="txtNoticeBody" class="txtin" rows="10" maxlength="4000" placeholder="비워두면 현재 기본 안내문이 그대로 표시됩니다. 직접 작성하려면 '기본 안내문 불러오기'를 눌러 편집하세요." style="resize:vertical;line-height:1.6;"></textarea>
+        </label>
+      </div>
+      <div class="setrow">
+        <button class="btn btn-purple btn-sm" onclick="saveNotice()">안내문 저장</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadNoticeTemplate()">기본 안내문 불러오기</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearNotice()">비우기(기본값 사용)</button>
+      </div>
+      <div class="setrow"><span class="sethint">
+        · 한 줄 띄우면 문단이 나뉩니다. 내용을 비워 저장하면 기본 안내문이 표시됩니다.<br>
+        · <b>서식 간단 규칙</b> — 📌📅 로 시작한 줄 = <b>굵은 소제목</b> · ①②③ 로 시작 = 항목(첫 줄 굵게) · 「· 」로 시작 = 들여쓴 설명 · <code>==글자==</code> = 노란 형광펜<br>
+        · 잘 모르겠으면 &lsquo;기본 안내문 불러오기&rsquo;로 예시를 띄워 글자만 바꿔 저장하시면 됩니다.
+      </span></div>
     </div>
 
     <div class="summary">
@@ -397,6 +422,9 @@ async function loadSettings(){
     if(r.badge!=null) document.getElementById('txtBadge').value=r.badge;
     if(r.title!=null) document.getElementById('txtTitle').value=r.title;
     if(r.sub!=null)   document.getElementById('txtSub').value=r.sub;
+    // 안내문
+    if(r.noticeTitle!=null) document.getElementById('txtNoticeTitle').value=r.noticeTitle;
+    document.getElementById('txtNoticeBody').value = (r.noticeBody!=null)?r.noticeBody:'';
   }catch(e){}
 }
 const VEHICLE_TEXT_DEFAULTS={badge:'🚌 테이크원 · 2026년도 2학기',title:'2026년도 2학기 차량 신청',sub:'요일별 등원·하원 정보를 간편하게 신청하세요'};
@@ -415,6 +443,53 @@ function resetTexts(){
   document.getElementById('txtTitle').value=VEHICLE_TEXT_DEFAULTS.title;
   document.getElementById('txtSub').value=VEHICLE_TEXT_DEFAULTS.sub;
   toast('기본값을 불러왔습니다. 저장하려면 "문구 저장"을 눌러 주세요');
+}
+// ── 안내문 ──
+const NOTICE_TITLE_DEFAULT='📢 2학기 등·하원 시간표 조사 안내';
+const NOTICE_BODY_TEMPLATE=[
+'안녕하세요. 테이크원 태권도입니다. 😊',
+'2학기 동안 더욱 원활한 차량 운행 및 수업 운영을 위해 수련생들의 요일별 등·하원 시간, 장소 및 방법을 조사합니다.',
+'🥋 태권도 수련 시간은 기존과 동일하게 운영됩니다.',
+'아래에서 수련생 이름과 비밀번호(4자리)를 입력하여 요일별 등·하원 정보를 작성해 주세요.',
+'📌 작성 시 참고사항',
+'① 초등학생 수련생\n요일별 하교 시간이 다르기 때문에 각 요일의 하교 시간과 수업 시간을 확인하여 작성해 주세요.',
+'② 유치원·어린이집 수련생\n별도의 하교 시간 조사가 필요한 경우가 아니라면 현재 수련 중인 기존 수업 시간을 기준으로 작성해 주세요.',
+'· 기존 4부 수련생 → 4부\n· 기존 5부 수련생 → 5부',
+'③ 5부 → 4부 변경을 희망하는 경우\n현재 4부는 정원 마감으로 바로 변경이 어렵습니다. 4부로 변경을 희망하시는 경우 대기 명단에 등록되며, 자리가 생기는 순서에 따라 변경해 드릴 예정입니다.',
+'추가로 전달하실 사항이나 차량 운행과 관련된 요청사항이 있으시면 메모란에 작성해 주세요.',
+'📅 조사 기간 — ==8월 14일(금)까지==',
+'※ 조사 기간 내에는 ‘조회·수정’ 메뉴에서 이름과 비밀번호(4자리)를 입력하면 언제든지 수정하실 수 있습니다.',
+'※ 차량 운행은 작성해 주신 내용을 최대한 반영하여 편성할 예정입니다. 다만 기존 운행 동선·시간 및 아이들의 안전을 종합적으로 고려하여 최종 편성되므로, 요청하신 내용이 모두 반영되지 않을 수 있습니다.',
+'원활한 2학기 수업 및 차량 운행을 위해 기간 내 꼭 작성 부탁드립니다.\n감사합니다. 😊\n테이크원 태권도'
+].join('\n\n');
+async function saveNotice(){
+  const noticeTitle=document.getElementById('txtNoticeTitle').value.trim();
+  const noticeBody=document.getElementById('txtNoticeBody').value;
+  try{
+    await api('/api/settings',{method:'POST',auth:true,body:{action:'text',noticeTitle,noticeBody}});
+    toast('안내문이 저장되었습니다','ok');
+  }catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
+}
+function loadNoticeTemplate(){
+  document.getElementById('txtNoticeTitle').value=NOTICE_TITLE_DEFAULT;
+  document.getElementById('txtNoticeBody').value=NOTICE_BODY_TEMPLATE;
+  toast('기본 안내문을 불러왔습니다. 편집 후 "안내문 저장"을 눌러 주세요');
+}
+function clearNotice(){
+  document.getElementById('txtNoticeBody').value='';
+  toast('내용을 비웠습니다. "안내문 저장"을 누르면 기본 안내문이 표시됩니다');
+}
+// ── 신청 링크 복사 ──
+async function copyApplyLink(){
+  const url=location.origin+'/vehicle';
+  try{ await navigator.clipboard.writeText(url); toast('📋 신청 링크가 복사되었습니다','ok'); }
+  catch{
+    const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('📋 신청 링크가 복사되었습니다','ok');}
+    catch{toast('복사 실패 — 링크: '+url);}
+    document.body.removeChild(ta);
+  }
 }
 function quickToggle(v){ document.getElementById("setEnabled").checked=v; saveSettings(); }
 async function saveSettings(){

@@ -12,5 +12,7 @@ export default async function handler(req, res) {
     badge: st.badge,
     title: st.title,
     sub: st.sub,
+    noticeTitle: st.noticeTitle,
+    noticeBody: st.noticeBody,
   });
 }
