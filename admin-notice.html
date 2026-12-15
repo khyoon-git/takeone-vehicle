@@ -141,7 +141,7 @@ async function login(){
   if(!pw){document.getElementById('err-login').classList.add('show');return;}
   const b=document.getElementById('loginBtn');b.disabled=true;b.textContent='확인 중…';
   try{
-    await api('/api/login',{method:'POST',body:{password:pw}});
+    await api('/api/vehicle',{method:'POST',body:{action:'login',password:pw}});
     adminKey=pw;sessionStorage.setItem('to_admin_key',pw);
     document.getElementById('pw').value='';document.getElementById('err-login').classList.remove('show');
     showPage('admin');load();
@@ -215,7 +215,7 @@ async function del(id){
   catch(e){ if(e.status===401){logout();}else toast('⚠️ '+e.message); }
 }
 
-(async()=>{ if(adminKey){ try{ await api('/api/login',{method:'POST',body:{password:adminKey}}); showPage('admin'); load(); }catch{ logout(); } } })();
+(async()=>{ if(adminKey){ try{ await api('/api/vehicle',{method:'POST',body:{action:'login',password:adminKey}}); showPage('admin'); load(); }catch{ logout(); } } })();
 </script>
 </body>
 </html>

@@ -380,7 +380,7 @@ async function adminLogin(){
   if(!pw){showE(err,'비밀번호를 입력해 주세요');return;}
   const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='확인 중…';
   try{
-    await api('/api/login',{method:'POST',body:{password:pw}});
+    await api('/api/vehicle',{method:'POST',body:{action:'login',password:pw}});
     adminKey=pw;sessionStorage.setItem('to_admin_key',pw);
     err.classList.remove('show');document.getElementById('adminPw').value='';
     showPage('admin');await loadRecords();
@@ -392,7 +392,7 @@ function adminLogout(){adminKey='';sessionStorage.removeItem('to_admin_key');sho
 /* ── LOAD / RENDER ── */
 async function loadRecords(){
   try{
-    const r=await api('/api/records',{auth:true});
+    const r=await api('/api/vehicle?action=records',{auth:true});
     records=r.records||[];
     updateLbl();renderSummary();renderAdminTable();loadSettings();
     if(currentView==='route')renderRouteView();
@@ -411,7 +411,7 @@ function msToLocalInput(ms){if(!ms)return '';const d=new Date(ms+9*3600*1000);re
 function localInputToMs(v){if(!v)return '';const t=Date.parse(v+':00+09:00');return isNaN(t)?'':t;}
 async function loadSettings(){
   try{
-    const r=await api('/api/status');
+    const r=await api('/api/vehicle?action=status');
     document.getElementById('setEnabled').checked = r.enabled!==false;
     document.getElementById('setStart').value = msToLocalInput(r.start);
     document.getElementById('setEnd').value = msToLocalInput(r.end);
@@ -434,7 +434,7 @@ async function saveTexts(){
   const sub=document.getElementById('txtSub').value.trim();
   if(!title)return toast('제목을 입력해 주세요');
   try{
-    await api('/api/settings',{method:'POST',auth:true,body:{action:'text',badge,title,sub}});
+    await api('/api/vehicle',{method:'POST',auth:true,body:{action:'settings',scope:'text',badge,title,sub}});
     toast('상단 문구가 저장되었습니다','ok');
   }catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
 }
@@ -466,7 +466,7 @@ async function saveNotice(){
   const noticeTitle=document.getElementById('txtNoticeTitle').value.trim();
   const noticeBody=document.getElementById('txtNoticeBody').value;
   try{
-    await api('/api/settings',{method:'POST',auth:true,body:{action:'text',noticeTitle,noticeBody}});
+    await api('/api/vehicle',{method:'POST',auth:true,body:{action:'settings',scope:'text',noticeTitle,noticeBody}});
     toast('안내문이 저장되었습니다','ok');
   }catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
 }
@@ -498,7 +498,7 @@ async function saveSettings(){
   const end=localInputToMs(document.getElementById('setEnd').value);
   if(start&&end&&Number(end)<Number(start))return toast('마감 일시가 시작보다 빠릅니다');
   try{
-    await api('/api/settings',{method:'POST',auth:true,body:{enabled,start,end}});
+    await api('/api/vehicle',{method:'POST',auth:true,body:{action:'settings',enabled,start,end}});
     toast('설정이 저장되었습니다','ok');loadSettings();
   }catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
 }
@@ -593,7 +593,7 @@ async function saveBuilding(idx){
   const val=sel.value;
   const ids=g.recs.map(r=>r.id);
   try{
-    await api('/api/admin-update',{method:'POST',auth:true,body:{building:val,ids}});
+    await api('/api/vehicle',{method:'POST',auth:true,body:{action:'buildings',building:val,ids}});
     g.recs.forEach(gr=>{const rec=records.find(x=>x.id===gr.id);if(rec)rec.관=val;});
     toast('관이 수정되었습니다','ok');renderAdminTable();
     if(currentView==='route')renderRouteView();
@@ -601,7 +601,7 @@ async function saveBuilding(idx){
 }
 async function adminDel(id,name,day){
   if(!await uiConfirm(`<strong>${escapeHtml(name)}</strong> / ${day}<br>삭제할까요?`,'삭제하기'))return;
-  try{await api('/api/delete',{method:'POST',auth:true,body:{mode:'one',id}});await loadRecords();toast('삭제되었습니다');}
+  try{await api('/api/vehicle',{method:'POST',auth:true,body:{action:'delete',mode:'one',id}});await loadRecords();toast('삭제되었습니다');}
   catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
 }
 
@@ -610,7 +610,7 @@ function openDelModal(){document.getElementById('modal-del').classList.add('open
 function closeDelModal(){document.getElementById('modal-del').classList.remove('open');}
 async function clearAll(){
   closeDelModal();
-  try{await api('/api/delete',{method:'POST',auth:true,body:{mode:'all'}});await loadRecords();toast('전체 삭제 완료');}
+  try{await api('/api/vehicle',{method:'POST',auth:true,body:{action:'delete',mode:'all'}});await loadRecords();toast('전체 삭제 완료');}
   catch(e){if(e.status===401){adminLogout();}else toast('⚠️ '+e.message);}
 }
 
@@ -652,7 +652,7 @@ function toast(msg,type=''){const el=document.getElementById('toast');el.textCon
 /* ── INIT: 저장된 키가 있으면 바로 로그인 시도 ── */
 (async()=>{
   if(adminKey){
-    try{await api('/api/login',{method:'POST',body:{password:adminKey}});showPage('admin');await loadRecords();}
+    try{await api('/api/vehicle',{method:'POST',body:{action:'login',password:adminKey}});showPage('admin');await loadRecords();}
     catch{adminLogout();}
   }
 })();

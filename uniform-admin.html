@@ -201,7 +201,7 @@ async function login(){
   if(!pw)return showE('err-login','비밀번호를 입력해 주세요');
   const b=document.getElementById('loginBtn');b.disabled=true;b.textContent='확인 중…';
   try{
-    await api('/api/login',{method:'POST',body:{password:pw}});
+    await api('/api/vehicle',{method:'POST',body:{action:'login',password:pw}});
     adminKey=pw;sessionStorage.setItem('to_admin_key',pw);
     document.getElementById('pw').value='';document.getElementById('err-login').classList.remove('show');
     showPage('admin');await loadAll();
@@ -321,7 +321,7 @@ function exportExcel(){
   XLSX.writeFile(wb,fn);toast('📊 엑셀 다운로드 완료','ok');
 }
 
-(async()=>{ if(adminKey){ try{ await api('/api/login',{method:'POST',body:{password:adminKey}}); showPage('admin'); await loadAll(); }catch{ logout(); } } })();
+(async()=>{ if(adminKey){ try{ await api('/api/vehicle',{method:'POST',body:{action:'login',password:adminKey}}); showPage('admin'); await loadAll(); }catch{ logout(); } } })();
 </script>
 </body>
 </html>

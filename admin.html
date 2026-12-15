@@ -112,7 +112,7 @@ async function login(){
   if(!pw){err.textContent='비밀번호를 입력해 주세요';err.classList.add('show');return;}
   const b=document.getElementById('loginBtn');b.disabled=true;b.textContent='확인 중…';
   try{
-    const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const res=await fetch('/api/vehicle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',password:pw})});
     if(!res.ok)throw new Error('fail');
     adminKey=pw;sessionStorage.setItem('to_admin_key',pw);
     document.getElementById('pw').value='';err.classList.remove('show');
@@ -136,7 +136,7 @@ function renderHub(){
 (async()=>{
   if(adminKey){
     try{
-      const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminKey})});
+      const res=await fetch('/api/vehicle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',password:adminKey})});
       if(res.ok){ renderHub(); showPage('hub'); return; }
     }catch(e){}
     logout();
