@@ -93,6 +93,19 @@ label.fl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-
       <div class="hint" style="margin-top:6px;">· 체크하면 개인정보 보호를 위해 이름 가운데가 ○로 표시됩니다. (관리자 화면은 그대로)</div>
     </div>
 
+    <div class="card">
+      <h2>📋 엑셀 표 붙여넣기 (자동 정리)</h2>
+      <div class="hint" style="margin-bottom:9px;">엑셀/구글시트에서 <b>종목명 · 월 · 번호 · 이름</b>이 들어간 표 전체를 복사해 아래 칸에 붙여넣고 <b>‘표에서 자동 정리’</b>를 누르세요. 아래 종목 목록이 자동으로 채워집니다. (칸이 합쳐진 종목명도 자동 인식)</div>
+      <textarea class="area" id="gridPaste" rows="6" placeholder="(엑셀에서 표 전체를 복사해 여기에 붙여넣기)" style="min-height:120px;white-space:pre;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;"></textarea>
+      <div class="row" style="margin-top:10px;align-items:center;flex-wrap:wrap;">
+        <label class="fl" style="margin:0;align-self:center;">기본 정원</label>
+        <input class="input" type="number" min="0" id="gridCap" value="20" style="width:90px;">
+        <button class="btn btn-purple btn-sm" onclick="importGrid()">표에서 자동 정리 →</button>
+        <button class="btn btn-ghost btn-sm" onclick="showGridExample()">예시 형식 보기</button>
+      </div>
+      <div class="hint" style="margin-top:7px;">· ‘기본 정원’은 붙여넣은 모든 칸에 일괄 적용됩니다. 종목마다 정원이 다르면 아래에서 칸별로 바꾸면 됩니다.</div>
+    </div>
+
     <div id="groupsBox"></div>
     <button class="btn btn-dash" onclick="addGroup()">＋ 종목(그룹) 추가</button>
 
@@ -186,6 +199,67 @@ function renderGroups(){
     </div>`).join('');
 }
 
+// ── 엑셀 표 붙여넣기 → 구조 자동 변환 ──
+function parseGrid(text){
+  let lines=String(text).replace(/\r\n?/g,'\n').split('\n');
+  while(lines.length && lines[lines.length-1].trim()==='')lines.pop();
+  while(lines.length && lines[0].trim()==='')lines.shift();
+  if(lines.length<3)return {error:'표가 너무 짧습니다. 종목·월·명단이 포함된 표를 붙여넣어 주세요.'};
+  const useTab=lines.some(l=>l.includes('\t'));
+  const rows=lines.map(l=>l.split(useTab?'\t':',').map(c=>c.trim()));
+  const progRow=rows[0]||[], monthRow=rows[1]||[];
+  // 3번째 줄이 머리글(번호/이름)인지 판별
+  let dataStart=2; const r2=rows[2]||[];
+  const r2rest=r2.slice(1).filter(Boolean);
+  const hdrLike=(r2[0]&&/번호|no\.?/i.test(r2[0]))||(r2rest.length&&r2rest.every(c=>/이름|name/i.test(c)));
+  if(hdrLike)dataStart=3;
+  // 첫 열이 번호 열인지(숫자 위주) → 그러면 데이터는 2번째 열부터
+  let startCol=1;
+  const col0=rows.slice(dataStart).map(r=>(r[0]||'').trim()).filter(Boolean);
+  if(col0.length){const num=col0.filter(v=>/^\d+$/.test(v)).length/col0.length; if(num<0.5)startCol=0;}
+  let width=0; rows.forEach(r=>{if(r.length>width)width=r.length;});
+  // 종목명(합쳐진 칸) 앞으로 채우기
+  const prog=[]; let last='';
+  for(let j=startCol;j<width;j++){const v=(progRow[j]||'').trim(); if(v)last=v; prog[j]=last;}
+  const order=[],map={};
+  for(let j=startCol;j<width;j++){
+    const program=(prog[j]||'').trim(), month=(monthRow[j]||'').trim();
+    const names=[];
+    for(let i=dataStart;i<rows.length;i++){const v=((rows[i]&&rows[i][j])||'').trim(); if(v)names.push(v);}
+    if(!program&&!month&&!names.length)continue;
+    const key=program||('열'+j);
+    if(!(key in map)){map[key]={name:program,cols:[]};order.push(key);}
+    map[key].cols.push({label:month,names});
+  }
+  const groups=order.map(k=>map[k]).filter(g=>g.cols.length);
+  if(!groups.length)return {error:'인식된 종목이 없습니다. 형식(종목명/월/명단)을 확인해 주세요.'};
+  return {groups};
+}
+function importGrid(){
+  const text=document.getElementById('gridPaste').value;
+  if(!text.trim())return toast('먼저 엑셀 표를 붙여넣어 주세요');
+  const defCap=parseInt(document.getElementById('gridCap').value,10)||0;
+  const r=parseGrid(text);
+  if(r.error)return toast('⚠️ '+r.error);
+  const total=r.groups.reduce((a,g)=>a+g.cols.length,0);
+  if(model.groups.length && !confirm('표 내용으로 아래 입력을 교체할까요?\n(기존에 입력한 내용은 지워집니다)'))return;
+  model.groups=r.groups.map(g=>({name:g.name,cols:g.cols.map(c=>({label:c.label,cap:defCap,namesText:c.names.join('\n')}))}));
+  renderGroups();
+  toast('종목 '+r.groups.length+'개 · 칸 '+total+'개를 불러왔습니다. 확인 후 저장하세요','ok');
+  document.getElementById('groupsBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showGridExample(){
+  const ex=[
+    ['종목명','실내스포츠','','뉴스포츠','','체조&마살아츠',''],
+    ['월','1월','2월','1월','2월','1월','2월'],
+    ['번호','이름','이름','이름','이름','이름','이름'],
+    ['1','최승범','김도운','김새봄','최승범','김새봄','남예율'],
+    ['2','이예성','나혜주','이규민','이규민','남예율','남유하'],
+    ['3','황서환','강태리','박선율','황서환','남유하','김도운'],
+  ].map(r=>r.join('\t')).join('\n');
+  document.getElementById('gridPaste').value=ex;
+  toast('예시를 넣었습니다. ‘표에서 자동 정리’를 눌러 보세요','ok');
+}
 function setGroupName(gi,v){model.groups[gi].name=v;}
 function setCol(gi,ci,f,v){model.groups[gi].cols[ci][f]=v;}
 function addGroup(){ // 입력 중 값 보존 후 추가
