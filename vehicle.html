@@ -108,6 +108,9 @@ body{
 }
 .hero-title{font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;line-height:1.2;margin-bottom:6px;}
 .hero-sub{font-size:14px;color:#6E6E73;line-height:1.5;}
+/* 서버에서 최신 문구를 불러오기 전 '옛 문구'가 잠깐 보이는 깜빡임 방지 */
+.fdyn{opacity:0;}
+body.sready .fdyn{opacity:1;transition:opacity .25s ease;}
 
 /* ── SEGMENTED CONTROL ── */
 .seg-bar{
@@ -555,9 +558,9 @@ details[open]>summary{color:#5856D6;}
     <div class="safe-top-white"></div>
     <div class="hero-inner">
       <a href="/" style="display:inline-block;font-size:13px;color:#8E8E93;text-decoration:none;margin-bottom:10px;">← 테이크원 홈</a>
-      <div class="hero-badge" id="hero-badge">🚌 테이크원 · 2026년도 2학기</div>
-      <div class="hero-title" id="hero-title">2026년도 2학기 차량 신청</div>
-      <div class="hero-sub" id="hero-sub">요일별 등원·하원 정보를 간편하게 신청하세요</div>
+      <div class="hero-badge fdyn" id="hero-badge">🚌 테이크원 · 2026년도 2학기</div>
+      <div class="hero-title fdyn" id="hero-title">2026년도 2학기 차량 신청</div>
+      <div class="hero-sub fdyn" id="hero-sub">요일별 등원·하원 정보를 간편하게 신청하세요</div>
     </div>
   </div>
 
@@ -604,7 +607,7 @@ details[open]>summary{color:#5856D6;}
       </div>
 
       <button type="button" class="notice-reopen" id="noticeReopenBtn" onclick="openNoticeModal()">
-        <span id="notice-reopen-title">📢 2학기 등·하원 시간표 조사 안내</span>
+        <span class="fdyn" id="notice-reopen-title">📢 2학기 등·하원 시간표 조사 안내</span>
         <span class="nr-more">안내문 보기 ›</span>
       </button>
 
@@ -1007,9 +1010,11 @@ async function loadStatus(){
       else{banner.textContent='🚫 현재 차량 신청 접수 기간이 아닙니다.'+(r.end?' (마감 '+fmtKST(r.end)+')':''); banner.style.display='';}
     }
   }catch{submissionsOpen=true;}
-  finally{ maybeAutoOpenNotice(); }
+  finally{ document.body.classList.add('sready'); maybeAutoOpenNotice(); }
 }
 loadStatus();
+// 네트워크가 느려 응답이 없어도 최대 2.5초 뒤에는 문구를 표시(안전장치)
+setTimeout(()=>document.body.classList.add('sready'),2500);
 function submitAll(){
   if(!submissionsOpen)return toast('현재 차량 신청 접수 기간이 아닙니다.');
   const s=cur();if(!s)return toast('학생을 선택해 주세요');
