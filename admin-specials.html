@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>특강 현황 관리 · 테이크원 태권도</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--purple:#F07A86;--blue:#2563EB;--bg:#F6F6F8;--line:#E2E8F0;--ink:#0F172A;--muted:#64748B;--red:#EF4444;--green:#16A34A;}
 *{box-sizing:border-box;}
@@ -43,6 +44,8 @@ label.fl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-
 .chkrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:2px 0;}
 .chkrow input{width:18px;height:18px;}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.6;}
+.imp-box{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#FCFCFD;}
+.imp-t{font-size:13.5px;font-weight:800;margin-bottom:9px;}
 /* group editor */
 .group{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;background:#FCFCFD;}
 .group-head{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
@@ -94,16 +97,37 @@ label.fl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-
     </div>
 
     <div class="card">
-      <h2>📋 엑셀 표 붙여넣기 (자동 정리)</h2>
-      <div class="hint" style="margin-bottom:9px;">엑셀/구글시트에서 <b>종목명 · 월 · 번호 · 이름</b>이 들어간 표 전체를 복사해 아래 칸에 붙여넣고 <b>‘표에서 자동 정리’</b>를 누르세요. 아래 종목 목록이 자동으로 채워집니다. (칸이 합쳐진 종목명도 자동 인식)</div>
-      <textarea class="area" id="gridPaste" rows="6" placeholder="(엑셀에서 표 전체를 복사해 여기에 붙여넣기)" style="min-height:120px;white-space:pre;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;"></textarea>
-      <div class="row" style="margin-top:10px;align-items:center;flex-wrap:wrap;">
+      <h2>📥 엑셀로 한 번에 불러오기 (자동 정리)</h2>
+      <div class="hint" style="margin-bottom:12px;"><b>종목명 · 월 · 번호 · 이름</b>이 들어간 표를 엑셀 파일로 올리거나, 표를 복사해 붙여넣으면 아래 종목 목록이 자동으로 채워집니다. (칸이 합쳐진 종목명도 자동 인식)</div>
+
+      <div class="row" style="align-items:center;flex-wrap:wrap;margin-bottom:6px;">
         <label class="fl" style="margin:0;align-self:center;">기본 정원</label>
         <input class="input" type="number" min="0" id="gridCap" value="20" style="width:90px;">
-        <button class="btn btn-purple btn-sm" onclick="importGrid()">표에서 자동 정리 →</button>
-        <button class="btn btn-ghost btn-sm" onclick="showGridExample()">예시 형식 보기</button>
+        <span class="hint" style="align-self:center;">모든 칸에 일괄 적용 (칸별로 아래에서 변경 가능)</span>
       </div>
-      <div class="hint" style="margin-top:7px;">· ‘기본 정원’은 붙여넣은 모든 칸에 일괄 적용됩니다. 종목마다 정원이 다르면 아래에서 칸별로 바꾸면 됩니다.</div>
+
+      <!-- (1) 파일 업로드 -->
+      <div class="imp-box">
+        <div class="imp-t">① 엑셀 파일 올리기 <span class="hint">(.xlsx · .xls · .csv)</span></div>
+        <input type="file" id="gridFile" accept=".xlsx,.xls,.csv" onchange="importFile(this)" style="display:none;">
+        <div class="row" style="align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-purple btn-sm" onclick="document.getElementById('gridFile').click()">📄 엑셀 파일 선택</button>
+          <span class="hint" id="fileName" style="align-self:center;">선택된 파일 없음</span>
+        </div>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin:12px 0;">— 또는 —</div>
+
+      <!-- (2) 붙여넣기 -->
+      <div class="imp-box">
+        <div class="imp-t">② 표 복사해서 붙여넣기</div>
+        <textarea class="area" id="gridPaste" rows="5" placeholder="(엑셀에서 표 전체를 복사해 여기에 붙여넣기)" style="min-height:110px;white-space:pre;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;"></textarea>
+        <div class="row" style="margin-top:9px;flex-wrap:wrap;">
+          <button class="btn btn-purple btn-sm" onclick="importGrid()">표에서 자동 정리 →</button>
+          <button class="btn btn-ghost btn-sm" onclick="showGridExample()">예시 형식 보기</button>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px;">· 불러온 뒤 반드시 아래 <b>‘저장하기’</b>를 눌러야 학부모 현황 페이지에 반영됩니다.<br>· 명단은 <b>입력한(엑셀에 적힌) 순서 = 신청 순서</b>로 학부모 화면에 표시됩니다.</div>
     </div>
 
     <div id="groupsBox"></div>
@@ -199,7 +223,7 @@ function renderGroups(){
     </div>`).join('');
 }
 
-// ── 엑셀 표 붙여넣기 → 구조 자동 변환 ──
+// ── 엑셀 표(붙여넣기/파일) → 구조 자동 변환 ──
 function parseGrid(text){
   let lines=String(text).replace(/\r\n?/g,'\n').split('\n');
   while(lines.length && lines[lines.length-1].trim()==='')lines.pop();
@@ -207,6 +231,14 @@ function parseGrid(text){
   if(lines.length<3)return {error:'표가 너무 짧습니다. 종목·월·명단이 포함된 표를 붙여넣어 주세요.'};
   const useTab=lines.some(l=>l.includes('\t'));
   const rows=lines.map(l=>l.split(useTab?'\t':',').map(c=>c.trim()));
+  return parseRows(rows);
+}
+function parseRows(rawRows){
+  // 2차원 배열(엑셀 시트) → 종목/월/명단 구조
+  let rows=(rawRows||[]).map(r=>(Array.isArray(r)?r:[r]).map(c=>String(c==null?'':c).trim()));
+  while(rows.length && rows[rows.length-1].every(c=>c===''))rows.pop();
+  while(rows.length && rows[0].every(c=>c===''))rows.shift();
+  if(rows.length<3)return {error:'표가 너무 짧습니다. 종목·월·명단이 포함된 표가 필요합니다.'};
   const progRow=rows[0]||[], monthRow=rows[1]||[];
   // 3번째 줄이 머리글(번호/이름)인지 판별
   let dataStart=2; const r2=rows[2]||[];
@@ -235,18 +267,42 @@ function parseGrid(text){
   if(!groups.length)return {error:'인식된 종목이 없습니다. 형식(종목명/월/명단)을 확인해 주세요.'};
   return {groups};
 }
-function importGrid(){
-  const text=document.getElementById('gridPaste').value;
-  if(!text.trim())return toast('먼저 엑셀 표를 붙여넣어 주세요');
+// 파싱 결과를 편집기 모델에 반영 (붙여넣기·파일 공용)
+function applyParsed(r){
+  if(r.error){toast('⚠️ '+r.error);return false;}
   const defCap=parseInt(document.getElementById('gridCap').value,10)||0;
-  const r=parseGrid(text);
-  if(r.error)return toast('⚠️ '+r.error);
   const total=r.groups.reduce((a,g)=>a+g.cols.length,0);
-  if(model.groups.length && !confirm('표 내용으로 아래 입력을 교체할까요?\n(기존에 입력한 내용은 지워집니다)'))return;
+  if(model.groups.length && !confirm('불러온 표 내용으로 아래 입력을 교체할까요?\n(기존에 입력한 내용은 지워집니다)'))return false;
   model.groups=r.groups.map(g=>({name:g.name,cols:g.cols.map(c=>({label:c.label,cap:defCap,namesText:c.names.join('\n')}))}));
   renderGroups();
   toast('종목 '+r.groups.length+'개 · 칸 '+total+'개를 불러왔습니다. 확인 후 저장하세요','ok');
   document.getElementById('groupsBox').scrollIntoView({behavior:'smooth',block:'start'});
+  return true;
+}
+function importGrid(){
+  const text=document.getElementById('gridPaste').value;
+  if(!text.trim())return toast('먼저 엑셀 표를 붙여넣어 주세요');
+  applyParsed(parseGrid(text));
+}
+// 엑셀/CSV 파일 업로드 → 시트를 2차원 배열로 읽어 파싱
+function importFile(input){
+  const file=input.files&&input.files[0];
+  if(!file)return;
+  document.getElementById('fileName').textContent=file.name;
+  if(typeof XLSX==='undefined')return toast('⚠️ 엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+      const ok=applyParsed(parseRows(rows));
+      if(ok)toast('📄 "'+file.name+'" 불러옴 · 확인 후 저장하세요','ok');
+    }catch(err){ toast('⚠️ 파일을 읽지 못했습니다: '+(err.message||err)); }
+    finally{ input.value=''; }  // 같은 파일 다시 선택 가능하도록 초기화
+  };
+  reader.onerror=()=>{toast('⚠️ 파일 읽기에 실패했습니다');input.value='';};
+  reader.readAsArrayBuffer(file);
 }
 function showGridExample(){
   const ex=[
