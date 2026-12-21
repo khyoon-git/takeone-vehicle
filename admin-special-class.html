@@ -239,29 +239,41 @@ function parseRows(rawRows){
   while(rows.length && rows[rows.length-1].every(c=>c===''))rows.pop();
   while(rows.length && rows[0].every(c=>c===''))rows.shift();
   if(rows.length<3)return {error:'표가 너무 짧습니다. 종목·월·명단이 포함된 표가 필요합니다.'};
-  const progRow=rows[0]||[], monthRow=rows[1]||[];
-  // 3번째 줄이 머리글(번호/이름)인지 판별
-  let dataStart=2; const r2=rows[2]||[];
-  const r2rest=r2.slice(1).filter(Boolean);
-  const hdrLike=(r2[0]&&/번호|no\.?/i.test(r2[0]))||(r2rest.length&&r2rest.every(c=>/이름|name/i.test(c)));
-  if(hdrLike)dataStart=3;
-  // 첫 열이 번호 열인지(숫자 위주) → 그러면 데이터는 2번째 열부터
+  let width=0; rows.forEach(r=>{if(r.length>width)width=r.length;});
+  const isMonth=v=>/^\s*\d{1,2}\s*월\s*$/.test(v);     // 1월, 2월 …
+  const isNum=v=>/^\d+(\.\d+)?$/.test(v);               // 1, 2, 1.0, 2.0 …(번호)
+  const capRe=/정원\s*(\d+)\s*명?/;                     // "정원 20명"
+  const progRow=rows[0]||[];                            // 첫 줄 = 종목명
+  // '월' 행을 내용으로 찾기 (지도자 등 중간 줄은 자동으로 건너뜀)
+  let monthIdx=-1;
+  for(let i=1;i<rows.length;i++){ if(rows[i].slice(1).filter(isMonth).length>=1){monthIdx=i;break;} }
+  if(monthIdx<0)monthIdx=1;
+  const monthRow=rows[monthIdx]||[];
+  // 그 다음 줄이 머리글(번호/이름)이면 한 줄 더 건너뛰기
+  let dataStart=monthIdx+1; const hdr=rows[dataStart]||[];
+  const hdrRest=hdr.slice(1).filter(Boolean);
+  if((hdr[0]&&/번호|no\.?/i.test(hdr[0]))||(hdrRest.length&&hdrRest.every(c=>/이름|name/i.test(c))))dataStart++;
+  // 첫 열이 번호 열인지(숫자 위주) → 데이터는 2번째 열부터
   let startCol=1;
   const col0=rows.slice(dataStart).map(r=>(r[0]||'').trim()).filter(Boolean);
-  if(col0.length){const num=col0.filter(v=>/^\d+$/.test(v)).length/col0.length; if(num<0.5)startCol=0;}
-  let width=0; rows.forEach(r=>{if(r.length>width)width=r.length;});
-  // 종목명(합쳐진 칸) 앞으로 채우기
-  const prog=[]; let last='';
-  for(let j=startCol;j<width;j++){const v=(progRow[j]||'').trim(); if(v)last=v; prog[j]=last;}
+  if(col0.length){const num=col0.filter(isNum).length/col0.length; if(num<0.5)startCol=0;}
+  // 종목명 앞으로 채우기 + '정원 N명' 칸에서 정원 자동 추출
+  const prog=[]; let last=''; const groupCap={};
+  for(let j=startCol;j<width;j++){
+    const v=(progRow[j]||'').trim(); const cm=v.match(capRe);
+    if(cm){ if(last)groupCap[last]=parseInt(cm[1],10); prog[j]=last; }  // 정원 칸: 이름 유지
+    else if(v){ last=v; prog[j]=last; }
+    else prog[j]=last;
+  }
   const order=[],map={};
   for(let j=startCol;j<width;j++){
     const program=(prog[j]||'').trim(), month=(monthRow[j]||'').trim();
     const names=[];
-    for(let i=dataStart;i<rows.length;i++){const v=((rows[i]&&rows[i][j])||'').trim(); if(v)names.push(v);}
+    for(let i=dataStart;i<rows.length;i++){const v=((rows[i]&&rows[i][j])||'').trim(); if(v&&!capRe.test(v))names.push(v);}
     if(!program&&!month&&!names.length)continue;
     const key=program||('열'+j);
     if(!(key in map)){map[key]={name:program,cols:[]};order.push(key);}
-    map[key].cols.push({label:month,names});
+    map[key].cols.push({label:month,names,cap:(program in groupCap)?groupCap[program]:null});
   }
   const groups=order.map(k=>map[k]).filter(g=>g.cols.length);
   if(!groups.length)return {error:'인식된 종목이 없습니다. 형식(종목명/월/명단)을 확인해 주세요.'};
@@ -273,9 +285,10 @@ function applyParsed(r){
   const defCap=parseInt(document.getElementById('gridCap').value,10)||0;
   const total=r.groups.reduce((a,g)=>a+g.cols.length,0);
   if(model.groups.length && !confirm('불러온 표 내용으로 아래 입력을 교체할까요?\n(기존에 입력한 내용은 지워집니다)'))return false;
-  model.groups=r.groups.map(g=>({name:g.name,cols:g.cols.map(c=>({label:c.label,cap:defCap,namesText:c.names.join('\n')}))}));
+  model.groups=r.groups.map(g=>({name:g.name,cols:g.cols.map(c=>({label:c.label,cap:(c.cap!=null?c.cap:defCap),namesText:c.names.join('\n')}))}));
   renderGroups();
-  toast('종목 '+r.groups.length+'개 · 칸 '+total+'개를 불러왔습니다. 확인 후 저장하세요','ok');
+  const auto=r.groups.some(g=>g.cols.some(c=>c.cap!=null));
+  toast('종목 '+r.groups.length+'개 · 칸 '+total+'개를 불러왔습니다'+(auto?' (정원 자동 인식됨)':'')+'. 확인 후 저장하세요','ok');
   document.getElementById('groupsBox').scrollIntoView({behavior:'smooth',block:'start'});
   return true;
 }
